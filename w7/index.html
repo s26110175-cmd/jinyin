@@ -422,7 +422,7 @@
   <script>
     /* =========================================================================
        全域狀態變數
-       ========================================================================= */
+       ========================================= */
     let map = null;
     let userName = '';
     let roomCode = '';
@@ -437,7 +437,7 @@
 
     /* =========================================================================
        初始化：套用主題名稱與檢查網址參數 (?room=xxx)
-       ========================================================================= */
+       ========================================= */
     document.addEventListener('DOMContentLoaded', () => {
       document.title = `${APP_THEME_NAME}｜SnapMap 好友自拍足跡地圖`;
       document.getElementById('modalTitle').textContent = APP_THEME_NAME;
@@ -452,7 +452,7 @@
 
     /* =========================================================================
        Toast 提示工具函式
-       ========================================================================= */
+       ========================================= */
     let toastTimeout = null;
     function showToast(msg) {
       const toast = document.getElementById('toast');
@@ -836,7 +836,7 @@
     /* =========================================================================
        技術避坑 2：使用 document.createElement 建立 Popup DOM 節點，
        加上 L.DomEvent.disableClickPropagation() 阻擋點擊穿透，
-       切換照片時呼叫 popup.setContent() 更新，不替換 outerHTML。
+       切換照片時呼叫 popup.setContent() 更新，不可直接替換 outerHTML。
        ========================================================================= */
     function setupClusterPopup(popup, items) {
       if (activePopupInterval) {
