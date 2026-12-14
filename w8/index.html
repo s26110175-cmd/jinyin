@@ -14,10 +14,10 @@
   <style>
     body {
       font-family: 'Nunito', sans-serif;
-      background-color: #FFF5F7;
-      background-image: radial-gradient(#FFD6E0 2px, transparent 2px);
+      background-color: #F0F9FF;
+      background-image: radial-gradient(#BAE6FD 2px, transparent 2px);
       background-size: 24px 24px;
-      color: #5C4B51;
+      color: #475569;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -34,9 +34,9 @@
     /* Khung ảnh Polaroid */
     .polaroid-card {
       background: #FFFFFF;
-      border: 4px solid #FFE4EC;
+      border: 4px solid #E0F2FE;
       border-radius: 24px;
-      box-shadow: 0 10px 25px -5px rgba(255, 133, 161, 0.25);
+      box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.25);
       transition: all 0.25s ease;
     }
     .polaroid-card:hover {
@@ -66,11 +66,11 @@
 <body class="min-h-screen flex flex-col items-center justify-center p-4">
 
   <!-- Khung giao diện chính -->
-  <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-[32px] border-4 border-pink-200 shadow-xl p-6 relative overflow-hidden">
+  <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-[32px] border-4 border-sky-200 shadow-xl p-6 relative overflow-hidden">
     
     <!-- Thanh tiêu đề & Nút bí mật -->
     <div class="flex items-center justify-between mb-4">
-      <button onclick="goHome()" class="flex items-center gap-1.5 text-pink-500 font-black text-lg hover:opacity-80">
+      <button onclick="goHome()" class="flex items-center gap-1.5 text-sky-500 font-black text-lg hover:opacity-80">
         <span class="text-2xl animate-float">🔮</span>
         <span>Ai Hiểu Nhau Hơn?</span>
       </button>
@@ -83,17 +83,17 @@
 
     <!-- ==================== 1. MÀN HÌNH TẠO CÂU ĐỐ ==================== -->
     <div id="view-create" class="space-y-4">
-      <div class="text-center bg-pink-50 rounded-2xl p-3 border-2 border-dashed border-pink-200">
-        <p class="text-xs font-extrabold text-pink-600">
+      <div class="text-center bg-sky-50 rounded-2xl p-3 border-2 border-dashed border-sky-200">
+        <p class="text-xs font-extrabold text-sky-600">
           Chụp 2 món đồ, bí mật chọn món bạn thích nhất và đố hội bạn thân đoán trúng gu của bạn!
         </p>
       </div>
 
       <!-- Câu hỏi thử thách -->
       <div>
-        <label class="block text-xs font-black text-pink-600 mb-1">🎀 Câu hỏi thử thách</label>
+        <label class="block text-xs font-black text-sky-600 mb-1">🎀 Câu hỏi thử thách</label>
         <input id="inputTitle" type="text" placeholder="VD: Đố biết tui sẽ chốt đơn cái nào?" 
-          class="w-full px-4 py-2.5 rounded-2xl border-2 border-pink-200 focus:border-pink-400 focus:outline-none bg-pink-50/40 font-bold text-sm text-gray-700 placeholder-pink-300" />
+          class="w-full px-4 py-2.5 rounded-2xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none bg-sky-50/40 font-bold text-sm text-gray-700 placeholder-sky-300" />
       </div>
 
       <!-- 2 Khung chọn ảnh + Chọn đáp án bí mật -->
@@ -137,21 +137,21 @@
 
       <!-- Hẹn giờ mở đáp án -->
       <div>
-        <label class="block text-xs font-black text-pink-600 mb-1">⏰ Hẹn giờ công bố đáp án</label>
+        <label class="block text-xs font-black text-sky-600 mb-1">⏰ Hẹn giờ công bố đáp án</label>
         <input id="inputDeadline" type="datetime-local" 
-          class="w-full px-4 py-2 rounded-2xl border-2 border-pink-200 focus:border-pink-400 focus:outline-none bg-pink-50/40 font-bold text-gray-600 text-xs" />
+          class="w-full px-4 py-2 rounded-2xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none bg-sky-50/40 font-bold text-gray-600 text-xs" />
       </div>
 
       <!-- Nút tạo link -->
       <button onclick="createPoll()" 
-        class="btn-kawaii w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 text-white font-black text-base flex items-center justify-center gap-2">
+        class="btn-kawaii w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 text-white font-black text-base flex items-center justify-center gap-2">
         <span>🚀 Tạo Link Đố Bạn Bè</span>
       </button>
 
       <!-- Ô nhập nhanh mã phòng để test -->
-      <div class="pt-2 border-t border-pink-100 flex items-center gap-2">
+      <div class="pt-2 border-t border-sky-100 flex items-center gap-2">
         <input id="quickPollId" type="text" placeholder="Đã có mã phòng? Nhập G... vào đây" 
-          class="flex-1 px-3 py-2 text-xs rounded-xl border border-pink-200 bg-gray-50 focus:outline-none" />
+          class="flex-1 px-3 py-2 text-xs rounded-xl border border-sky-200 bg-gray-50 focus:outline-none" />
         <button onclick="jumpToPoll()" class="px-3 py-2 rounded-xl bg-amber-300 text-amber-900 font-black text-xs hover:bg-amber-400">
           Vào phòng
         </button>
@@ -246,14 +246,14 @@
       </div>
 
       <!-- Khung chia sẻ link -->
-      <div class="bg-pink-50/80 rounded-2xl p-3 border border-pink-200 space-y-1.5">
-        <div class="flex justify-between text-xs font-bold text-pink-600">
+      <div class="bg-sky-50/80 rounded-2xl p-3 border border-sky-200 space-y-1.5">
+        <div class="flex justify-between text-xs font-bold text-sky-600">
           <span>🔗 Gửi link này để thử thách bạn bè</span>
-          <span id="displayPollId" class="font-mono bg-white px-2 py-0.5 rounded text-pink-400"></span>
+          <span id="displayPollId" class="font-mono bg-white px-2 py-0.5 rounded text-sky-400"></span>
         </div>
         <div class="flex gap-2">
           <input id="shareUrlInput" type="text" readonly 
-            class="flex-1 text-xs bg-white px-3 py-2 rounded-xl border border-pink-200 text-gray-500 font-mono focus:outline-none" />
+            class="flex-1 text-xs bg-white px-3 py-2 rounded-xl border border-sky-200 text-gray-500 font-mono focus:outline-none" />
           <button onclick="copyShareUrl()" 
             class="btn-kawaii px-4 py-2 rounded-xl bg-amber-400 text-amber-950 font-black text-xs whitespace-nowrap">
             📋 Copy
@@ -263,15 +263,15 @@
 
       <!-- Nút điều hướng dưới cùng -->
       <div class="flex justify-between items-center pt-1 text-xs font-bold text-gray-400">
-        <button onclick="loadPoll(currentPollId)" class="hover:text-pink-500">🔄 Cập nhật trạng thái</button>
-        <button onclick="goHome()" class="hover:text-pink-500">➕ Tạo câu đố mới</button>
+        <button onclick="loadPoll(currentPollId)" class="hover:text-sky-500">🔄 Cập nhật trạng thái</button>
+        <button onclick="goHome()" class="hover:text-sky-500">➕ Tạo câu đố mới</button>
       </div>
     </div>
 
     <!-- Màn hình Loading -->
     <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center z-50 rounded-[28px]">
       <div class="text-5xl animate-bounce mb-2">🔮</div>
-      <p id="loadingText" class="font-black text-pink-500 text-sm">Đang xử lý...</p>
+      <p id="loadingText" class="font-black text-sky-500 text-sm">Đang xử lý...</p>
     </div>
 
   </div>
