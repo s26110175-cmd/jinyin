@@ -1,451 +1,686 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>我的網頁設計闖關作品集 🎮</title>
-  <!-- Google Fonts 可愛字體 -->
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title> 誰更了解對方? 🔮✨ Guess My Pick</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Canvas Confetti (Hiệu ứng pháo giấy ăn mừng) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Fonts: Nunito tròn trịa dễ thương -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  
   <style>
-    /* --- 全局樣式變數 (可愛馬卡龍/遊戲風格) --- */
-    :root {
-      --bg-color: #fdf6ec;
-      --primary-color: #ff9a9e;
-      --secondary-color: #fecfef;
-      --accent-color: #a1c4fd;
-      --text-color: #5a4b41;
-      --card-unlocked-bg: #ffffff;
-      --card-locked-bg: #e2e8f0;
-      --shadow-soft: 0 10px 25px rgba(255, 154, 158, 0.2);
-      --shadow-hover: 0 15px 30px rgba(255, 154, 158, 0.4);
-      --border-radius: 20px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
     body {
-      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
-      background: linear-gradient(135deg, #fff5f5 0%, #f0f4ff 100%);
-      color: var(--text-color);
-      min-height: 100vh;
-      padding: 40px 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      font-family: 'Nunito', sans-serif;
+      background-color: #F0F9FF;
+      background-image: radial-gradient(#BAE6FD 2px, transparent 2px);
+      background-size: 24px 24px;
+      color: #475569;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* --- 容器限制 --- */
-    .container {
-      width: 100%;
-      max-width: 1000px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    /* Nút bấm nổi 3D phong cách Kawaii */
+    .btn-kawaii {
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.12);
+    }
+    .btn-kawaii:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
     }
 
-    /* --- 個人簡介 / 大頭貼區塊 --- */
-    .profile-card {
-      text-align: center;
-      margin-bottom: 30px;
-      position: relative;
+    /* Khung ảnh Polaroid */
+    .polaroid-card {
+      background: #FFFFFF;
+      border: 4px solid #E0F2FE;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px -5px rgba(56, 189, 248, 0.25);
+      transition: all 0.25s ease;
+    }
+    .polaroid-card:hover {
+      transform: translateY(-2px);
     }
 
-    .avatar-wrapper {
-      position: relative;
-      display: inline-block;
-      margin-bottom: 15px;
+    /* Hiệu ứng khi chủ phòng chọn đáp án bí mật */
+    .secret-selected {
+      border-color: #F59E0B !important;
+      background-color: #FFFBEB !important;
+      box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.35);
+      transform: scale(1.03);
     }
 
-    .avatar {
-      width: 130px;
-      height: 130px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 5px solid #ffffff;
-      box-shadow: var(--shadow-soft);
+    /* Hiệu ứng lơ lửng */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
       animation: float 3s ease-in-out infinite;
     }
 
-    /* 可愛漂浮光圈 */
-    .avatar-wrapper::after {
-      content: '';
-      position: absolute;
-      top: -6px;
-      left: -6px;
-      right: -6px;
-      bottom: -6px;
-      border-radius: 50%;
-      background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
-      z-index: -1;
-      opacity: 0.6;
-      filter: blur(8px);
-    }
-
-    .user-name {
-      font-size: 2rem;
-      font-weight: 700;
-      color: #ff6b81;
-      text-shadow: 1px 1px 0px #ffffff;
-      margin-bottom: 5px;
-    }
-
-    .user-bio {
-      font-size: 0.95rem;
-      color: #887063;
-      background: rgba(255, 255, 255, 0.7);
-      padding: 6px 16px;
-      border-radius: 20px;
-      display: inline-block;
-    }
-
-    /* --- 進度條 --- */
-    .progress-section {
-      width: 100%;
-      max-width: 400px;
-      background: #ffffff;
-      padding: 12px 20px;
-      border-radius: 15px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-      margin-bottom: 35px;
-      text-align: center;
-    }
-
-    .progress-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #7d6b5d;
-      margin-bottom: 8px;
-    }
-
-    .progress-bar-bg {
-      width: 100%;
-      height: 12px;
-      background: #f0f0f0;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 43.75%; /* 7/16 = 43.75% */
-      background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 100%);
-      border-radius: 10px;
-      transition: width 0.5s ease;
-    }
-
-    /* --- 選單網格排列 --- */
-    .grid-container {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr); /* 電腦版 4 欄 */
-      gap: 20px;
-      width: 100%;
-    }
-
-    /* --- 按鈕卡片基本樣式 --- */
-    .card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      height: 120px;
-      padding: 18px;
-      border-radius: var(--border-radius);
-      text-decoration: none;
-      color: var(--text-color);
-      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-      overflow: hidden;
-      border: 2px solid transparent;
-    }
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .badge {
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 10px;
-    }
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 700;
-      line-height: 1.3;
-      margin-top: 8px;
-    }
-
-    .card-icon {
-      font-size: 1.4rem;
-    }
-
-    /* --- 已解鎖樣式 (Unlocked) --- */
-    .card.unlocked {
-      background: var(--card-unlocked-bg);
-      border-color: #ffeaa7;
-      box-shadow: var(--shadow-soft);
-      cursor: pointer;
-    }
-
-    .card.unlocked .badge {
-      background: #e3f9e5;
-      color: #1f9d55;
-    }
-
-    /* --- 酷炫懸停 (Hover) 動畫：已解鎖卡片 --- */
-    .card.unlocked:hover {
-      transform: translateY(-8px) scale(1.02);
-      box-shadow: var(--shadow-hover);
-      border-color: var(--primary-color);
-    }
-
-    /* 光線閃過的效果 (Shimmer Effect) */
-    .card.unlocked::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.6),
-        transparent
-      );
-      transition: 0.5s;
-    }
-
-    .card.unlocked:hover::before {
-      left: 100%;
-    }
-
-    /* --- 未解鎖樣式 (Locked) --- */
-    .card.locked {
-      background: var(--card-locked-bg);
-      color: #a0aec0;
-      cursor: not-allowed;
-      border-color: #cbd5e0;
-      opacity: 0.75;
-    }
-
-    .card.locked .badge {
-      background: #cbd5e0;
-      color: #4a5568;
-    }
-
-    /* 未解鎖懸停動畫：搖晃鎖頭 (Shake Effect) */
-    .card.locked:hover {
-      animation: shake 0.4s ease-in-out;
-    }
-
-    /* --- Keyframes 動畫預設 --- */
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-8px); }
-    }
-
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-4px); }
-      40%, 80% { transform: translateX(4px); }
-    }
-
-    /* --- 響應式排版 (RWD) --- */
-    @media (max-width: 900px) {
-      .grid-container {
-        grid-template-columns: repeat(3, 1fr); /* 平板電腦 3 欄 */
-      }
-    }
-
-    @media (max-width: 600px) {
-      .grid-container {
-        grid-template-columns: repeat(2, 1fr); /* 手機 2 欄 */
-        gap: 12px;
-      }
-
-      .card {
-        height: 110px;
-        padding: 14px;
-      }
-
-      .card-title {
-        font-size: 0.9rem;
-      }
-
-      .user-name {
-        font-size: 1.6rem;
-      }
-    }
+    input[type="file"] { display: none; }
   </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
 
-  <div class="container">
-    <!-- 1. 個人頭像與名字 -->
-    <header class="profile-card">
-      <div class="avatar-wrapper">
-        <img class="avatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=CutePortfolio" alt="預設大頭貼">
+  <!-- Khung giao diện chính -->
+  <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-[32px] border-4 border-sky-200 shadow-xl p-6 relative overflow-hidden">
+    
+    <!-- Thanh tiêu đề & Nút bí mật -->
+    <div class="flex items-center justify-between mb-4">
+      <button onclick="goHome()" class="flex items-center gap-1.5 text-sky-500 font-black text-lg hover:opacity-80">
+        <span class="text-2xl animate-float">🔮</span>
+        <span>Ai Hiểu Nhau Hơn?</span>
+      </button>
+
+      <!-- Bấm 3 lần vào ngôi sao để chủ phòng mở khóa đáp án sớm -->
+      <button onclick="handleSecretClick()" title="Ngôi sao bí mật" class="text-xl opacity-40 hover:opacity-100 transition select-none p-1">
+        ✨
+      </button>
+    </div>
+
+    <!-- ==================== 1. MÀN HÌNH TẠO CÂU ĐỐ ==================== -->
+    <div id="view-create" class="space-y-4">
+      <div class="text-center bg-sky-50 rounded-2xl p-3 border-2 border-dashed border-sky-200">
+        <p class="text-xs font-extrabold text-sky-600">
+          Chụp 2 món đồ, bí mật chọn món bạn thích nhất và đố hội bạn thân đoán trúng gu của bạn!
+        </p>
       </div>
-      <h1 class="user-name">裴氏金銀 ✨</h1>
-      <p class="user-bio">Welcome to my Web Dev Quest Log!</p>
-    </header>
 
-    <!-- 闖關進度條 -->
-    <div class="progress-section">
-      <div class="progress-title">目前進度：7 / 16 關卡已解鎖 🎯</div>
-      <div class="progress-bar-bg">
-        <div class="progress-bar-fill"></div>
+      <!-- Câu hỏi thử thách -->
+      <div>
+        <label class="block text-xs font-black text-sky-600 mb-1">🎀 Câu hỏi thử thách</label>
+        <input id="inputTitle" type="text" placeholder="VD: Đố biết tui sẽ chốt đơn cái nào?" 
+          class="w-full px-4 py-2.5 rounded-2xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none bg-sky-50/40 font-bold text-sm text-gray-700 placeholder-sky-300" />
+      </div>
+
+      <!-- 2 Khung chọn ảnh + Chọn đáp án bí mật -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Lựa chọn A -->
+        <div id="createCardA" class="polaroid-card p-2.5 flex flex-col items-center">
+          <span class="bg-pink-400 text-white text-xs font-black px-3 py-0.5 rounded-full mb-2">Lựa chọn A</span>
+          <label for="fileA" class="w-full aspect-square rounded-2xl bg-pink-50 border-2 border-dashed border-pink-300 flex flex-col items-center justify-center cursor-pointer overflow-hidden mb-2 group">
+            <img id="previewA" class="hidden w-full h-full object-cover" />
+            <div id="placeholderA" class="text-center p-2">
+              <span class="text-2xl block mb-1 group-hover:scale-110 transition">📷</span>
+              <span class="text-[11px] font-bold text-pink-400">Chụp / Chọn ảnh</span>
+            </div>
+          </label>
+          <input id="fileA" type="file" accept="image/*" onchange="handleImageSelect(event, 'A')" />
+          
+          <button type="button" onclick="selectSecret('A')" id="btnSecretA"
+            class="w-full py-1.5 rounded-xl border-2 border-pink-200 text-xs font-extrabold text-pink-500 hover:bg-pink-50 transition">
+            🤍 Tui chọn cái này
+          </button>
+        </div>
+
+        <!-- Lựa chọn B -->
+        <div id="createCardB" class="polaroid-card p-2.5 flex flex-col items-center">
+          <span class="bg-sky-400 text-white text-xs font-black px-3 py-0.5 rounded-full mb-2">Lựa chọn B</span>
+          <label for="fileB" class="w-full aspect-square rounded-2xl bg-sky-50 border-2 border-dashed border-sky-300 flex flex-col items-center justify-center cursor-pointer overflow-hidden mb-2 group">
+            <img id="previewB" class="hidden w-full h-full object-cover" />
+            <div id="placeholderB" class="text-center p-2">
+              <span class="text-2xl block mb-1 group-hover:scale-110 transition">📷</span>
+              <span class="text-[11px] font-bold text-sky-400">Chụp / Chọn ảnh</span>
+            </div>
+          </label>
+          <input id="fileB" type="file" accept="image/*" onchange="handleImageSelect(event, 'B')" />
+
+          <button type="button" onclick="selectSecret('B')" id="btnSecretB"
+            class="w-full py-1.5 rounded-xl border-2 border-sky-200 text-xs font-extrabold text-sky-500 hover:bg-sky-50 transition">
+            🤍 Tui chọn cái này
+          </button>
+        </div>
+      </div>
+
+      <!-- Hẹn giờ mở đáp án -->
+      <div>
+        <label class="block text-xs font-black text-sky-600 mb-1">⏰ Hẹn giờ công bố đáp án</label>
+        <input id="inputDeadline" type="datetime-local" 
+          class="w-full px-4 py-2 rounded-2xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none bg-sky-50/40 font-bold text-gray-600 text-xs" />
+      </div>
+
+      <!-- Nút tạo link -->
+      <button onclick="createPoll()" 
+        class="btn-kawaii w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 text-white font-black text-base flex items-center justify-center gap-2">
+        <span>🚀 Tạo Link Đố Bạn Bè</span>
+      </button>
+
+      <!-- Ô nhập nhanh mã phòng để test -->
+      <div class="pt-2 border-t border-sky-100 flex items-center gap-2">
+        <input id="quickPollId" type="text" placeholder="Đã có mã phòng? Nhập G... vào đây" 
+          class="flex-1 px-3 py-2 text-xs rounded-xl border border-sky-200 bg-gray-50 focus:outline-none" />
+        <button onclick="jumpToPoll()" class="px-3 py-2 rounded-xl bg-amber-300 text-amber-900 font-black text-xs hover:bg-amber-400">
+          Vào phòng
+        </button>
       </div>
     </div>
 
-    <!-- 2. 16 個關卡按鈕網格 -->
-    <main class="grid-container">
-
-      <!-- 按鈕 1 (已解鎖) -->
-      <a href="w1/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 1</span>
-          <span class="card-icon">🎴</span>
+    <!-- ==================== 2. MÀN HÌNH ĐOÁN & MỞ KẾT QUẢ ==================== -->
+    <div id="view-poll" class="hidden space-y-4">
+      
+      <!-- Trạng thái phòng & Đếm ngược -->
+      <div class="flex flex-col items-center gap-1">
+        <span id="statusBadge" class="px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-600">
+          🟢 Đang nhận dự đoán
+        </span>
+        <div id="countdownBox" class="hidden text-xs font-bold text-rose-500 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
+          ⏳ Mở đáp án sau: <span id="countdownText" class="font-black">--:--:--</span>
         </div>
-        <div class="card-title">數位名片</div>
-      </a>
+      </div>
 
-      <!-- 按鈕 2 (已解鎖) -->
-      <a href="w2/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 2</span>
-          <span class="card-icon">🍱</span>
+      <!-- Tiêu đề câu đố -->
+      <h1 id="pollTitle" class="text-center text-lg font-black text-gray-800 leading-snug px-2">
+        Đang tải câu đố...
+      </h1>
+
+      <!-- Ô nhập tên người chơi (Ẩn đi sau khi đã đoán) -->
+      <div id="playerNameBox" class="bg-amber-50 p-3 rounded-2xl border-2 border-amber-200">
+        <label class="block text-xs font-black text-amber-700 mb-1">✍️ Nhập biệt danh của bạn để ghi tên lên Bảng Vàng:</label>
+        <input id="playerNameInput" type="text" maxlength="20" placeholder="VD: Bé Mỡ, Tuấn Cận, Linh Xinh..." 
+          class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white font-bold text-sm focus:outline-none" />
+      </div>
+
+      <!-- 2 Thẻ ảnh đối đầu -->
+      <div class="grid grid-cols-2 gap-3.5">
+        <!-- Thẻ A -->
+        <div id="cardA" class="polaroid-card p-2.5 flex flex-col items-center relative">
+          <div id="crownA" class="hidden absolute -top-4 -left-2 text-3xl rotate-[-15deg] drop-shadow z-10">👑</div>
+          <span id="badgePickA" class="hidden absolute top-4 bg-amber-400 text-amber-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow z-10">
+            ⭐ Gu của chủ phòng
+          </span>
+          <div class="w-full aspect-square rounded-2xl overflow-hidden bg-gray-100 mb-2.5 border border-pink-100">
+            <img id="pollImgA" src="" alt="Lựa chọn A" class="w-full h-full object-cover" />
+          </div>
+          
+          <button id="voteBtnA" onclick="submitVote('A')" 
+            class="btn-kawaii w-full py-2.5 rounded-xl bg-pink-400 hover:bg-pink-500 text-white font-black text-xs">
+            💖 Đoán là A
+          </button>
+
+          <div id="resultA" class="hidden w-full text-center space-y-1">
+            <div class="text-xs font-black text-pink-500"><span id="votesA">0</span> người chọn (<span id="percentA">0</span>%)</div>
+            <div class="w-full h-2 bg-pink-100 rounded-full overflow-hidden">
+              <div id="barA" class="h-full bg-pink-400 transition-all duration-700" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
-        <div class="card-title">今天吃甚麼?</div>
-      </a>
 
-      <!-- 按鈕 3 (已解鎖) -->
-      <a href="w3/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 3</span>
-          <span class="card-icon">🤪</span>
+        <!-- Thẻ B -->
+        <div id="cardB" class="polaroid-card p-2.5 flex flex-col items-center relative">
+          <div id="crownB" class="hidden absolute -top-4 -right-2 text-3xl rotate-[15deg] drop-shadow z-10">👑</div>
+          <span id="badgePickB" class="hidden absolute top-4 bg-amber-400 text-amber-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow z-10">
+            ⭐ Gu của chủ phòng
+          </span>
+          <div class="w-full aspect-square rounded-2xl overflow-hidden bg-gray-100 mb-2.5 border border-sky-100">
+            <img id="pollImgB" src="" alt="Lựa chọn B" class="w-full h-full object-cover" />
+          </div>
+
+          <button id="voteBtnB" onclick="submitVote('B')" 
+            class="btn-kawaii w-full py-2.5 rounded-xl bg-sky-400 hover:bg-sky-500 text-white font-black text-xs">
+            💙 Đoán là B
+          </button>
+
+          <div id="resultB" class="hidden w-full text-center space-y-1">
+            <div class="text-xs font-black text-sky-500"><span id="votesB">0</span> người chọn (<span id="percentB">0</span>%)</div>
+            <div class="w-full h-2 bg-sky-100 rounded-full overflow-hidden">
+              <div id="barB" class="h-full bg-sky-400 transition-all duration-700" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
-        <div class="card-title">迷因產生器</div>
-      </a>
+      </div>
 
-      <!-- 按鈕 4 (已解鎖) -->
-      <a href="w4/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 4</span>
-          <span class="card-icon">🤫</span>
+      <!-- Thông báo trạng thái người chơi sau khi đoán -->
+      <p id="votedHint" class="hidden text-center text-xs font-bold text-amber-700 bg-amber-50 py-2.5 px-3 rounded-xl border border-amber-200">
+        🔒 Bạn đã chốt dự đoán! Chờ đến giờ mở đáp án xem bạn có phải tri kỷ không nhé~
+      </p>
+
+      <!-- BẢNG VÀNG TRI KỶ (Chỉ hiện khi đã công bố đáp án) -->
+      <div id="winnersBoard" class="hidden bg-gradient-to-br from-amber-50 to-yellow-100 rounded-2xl p-4 border-2 border-amber-300 text-center space-y-2 shadow-inner">
+        <div class="text-sm font-black text-amber-800">🏆 BẢNG VÀNG TRI KỶ (ĐOÁN TRÚNG) 🏆</div>
+        <div id="winnersList" class="flex flex-wrap justify-center gap-1.5 text-xs font-extrabold">
+          <!-- Danh sách tên sẽ tự động thêm vào đây -->
         </div>
-        <div class="card-title">悄悄話</div>
-      </a>
+      </div>
 
-      <!-- 按鈕 5 (已解鎖) -->
-      <a href="w5/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 5</span>
-          <span class="card-icon">🚀</span>
+      <!-- Khung chia sẻ link -->
+      <div class="bg-sky-50/80 rounded-2xl p-3 border border-sky-200 space-y-1.5">
+        <div class="flex justify-between text-xs font-bold text-sky-600">
+          <span>🔗 Gửi link này để thử thách bạn bè</span>
+          <span id="displayPollId" class="font-mono bg-white px-2 py-0.5 rounded text-sky-400"></span>
         </div>
-        <div class="card-title">心電感應</div>
-      </a>
-
-      <!-- 按鈕 6 (已解鎖) -->
-      <a href="w6/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 6</span>
-          <span class="card-icon">📸</span>
+        <div class="flex gap-2">
+          <input id="shareUrlInput" type="text" readonly 
+            class="flex-1 text-xs bg-white px-3 py-2 rounded-xl border border-sky-200 text-gray-500 font-mono focus:outline-none" />
+          <button onclick="copyShareUrl()" 
+            class="btn-kawaii px-4 py-2 rounded-xl bg-amber-400 text-amber-950 font-black text-xs whitespace-nowrap">
+            📋 Copy
+          </button>
         </div>
-        <div class="card-title">拍照二選一投票器</div>
-      </a>
+      </div>
 
-      <!-- 按鈕 7 (已解鎖！) -->
-      <a href="w7/index.html" class="card unlocked">
-        <div class="card-header">
-          <span class="badge">Week 7</span>
-          <span class="card-icon">🗺️</span>
-        </div>
-        <div class="card-title">夜間探險地圖</div>
-      </a>
+      <!-- Nút điều hướng dưới cùng -->
+      <div class="flex justify-between items-center pt-1 text-xs font-bold text-gray-400">
+        <button onclick="loadPoll(currentPollId)" class="hover:text-sky-500">🔄 Cập nhật trạng thái</button>
+        <button onclick="goHome()" class="hover:text-sky-500">➕ Tạo câu đố mới</button>
+      </div>
+    </div>
 
-      <!-- 按鈕 8 至 16 (未解鎖) -->
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 8</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
+    <!-- Màn hình Loading -->
+    <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center z-50 rounded-[28px]">
+      <div class="text-5xl animate-bounce mb-2">🔮</div>
+      <p id="loadingText" class="font-black text-sky-500 text-sm">Đang xử lý...</p>
+    </div>
 
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 9</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 10</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 11</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 12</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 13</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 14</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 15</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">未解鎖任務</div>
-      </a>
-
-      <a href="#" class="card locked" onclick="return false;">
-        <div class="card-header">
-          <span class="badge">Week 16</span>
-          <span class="card-icon">🔒</span>
-        </div>
-        <div class="card-title">終極 Boss 關卡</div>
-      </a>
-
-    </main>
   </div>
 
+  <!-- Thông báo nổi Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-800/90 text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    // ★ THAY LINK GOOGLE APPS SCRIPT WEB APP CỦA BẠN VÀO ĐÂY:
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwq0DUTwUxAGj9ylq37R71zitw8eaZeTyscNSVg4hETwzAf8rqGzBn1QsB0Pb8iFA23/exec';
+
+    let base64A = '';
+    let base64B = '';
+    let secretPick = '';
+    let currentPollId = '';
+    let countdownTimer = null;
+    let secretClickCount = 0;
+    let secretClickTimer = null;
+
+    // Khởi tạo khi mở trang
+    window.addEventListener('DOMContentLoaded', () => {
+      // Mặc định hẹn giờ mở đáp án sau 1 tiếng
+      const defaultDate = new Date(Date.now() + 60 * 60 * 1000);
+      defaultDate.setMinutes(defaultDate.getMinutes() - defaultDate.getTimezoneOffset());
+      document.getElementById('inputDeadline').value = defaultDate.toISOString().slice(0, 16);
+
+      // Kiểm tra nếu URL có ?poll=G... thì tự động vào phòng
+      const pollId = new URLSearchParams(window.location.search).get('poll');
+      if (pollId) {
+        loadPoll(pollId);
+      }
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 2600);
+    }
+
+    function setLoading(show, text = 'Đang xử lý...') {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+    }
+
+    function goHome() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      currentPollId = '';
+      try { window.history.pushState({}, '', window.location.pathname); } catch (e) {}
+      document.getElementById('view-poll').classList.add('hidden');
+      document.getElementById('view-create').classList.remove('hidden');
+    }
+
+    function jumpToPoll() {
+      const id = document.getElementById('quickPollId').value.trim();
+      if (!id) return showToast('Vui lòng nhập mã phòng!');
+      loadPoll(id);
+    }
+
+    // 1. Chủ phòng chọn đáp án bí mật
+    function selectSecret(choice) {
+      secretPick = choice;
+      document.getElementById('createCardA').classList.toggle('secret-selected', choice === 'A');
+      document.getElementById('createCardB').classList.toggle('secret-selected', choice === 'B');
+      
+      document.getElementById('btnSecretA').textContent = (choice === 'A') ? '💖 Đáp án bí mật!' : '🤍 Tui chọn cái này';
+      document.getElementById('btnSecretB').textContent = (choice === 'B') ? '💙 Đáp án bí mật!' : '🤍 Tui chọn cái này';
+    }
+
+    // 2. Xử lý nén & cắt ảnh vuông 1:1 (800x800 JPEG)
+    function handleImageSelect(event, option) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const SIZE = 800;
+          canvas.width = SIZE;
+          canvas.height = SIZE;
+          const ctx = canvas.getContext('2d');
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, SIZE, SIZE);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+          if (option === 'A') {
+            base64A = dataUrl;
+            document.getElementById('previewA').src = dataUrl;
+            document.getElementById('previewA').classList.remove('hidden');
+            document.getElementById('placeholderA').classList.add('hidden');
+          } else {
+            base64B = dataUrl;
+            document.getElementById('previewB').src = dataUrl;
+            document.getElementById('previewB').classList.remove('hidden');
+            document.getElementById('placeholderB').classList.add('hidden');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 3. Tạo phòng chơi mới (POST action: "create")
+    async function createPoll() {
+      const title = document.getElementById('inputTitle').value.trim();
+      const deadlineVal = document.getElementById('inputDeadline').value;
+
+      if (!title) return showToast('🎀 Hãy nhập câu hỏi thử thách đã nhé!');
+      if (!base64A || !base64B) return showToast('📷 Cần tải đủ 2 tấm ảnh A và B!');
+      if (!secretPick) return showToast('🤫 Bạn chưa chọn đáp án bí mật của mình!');
+
+      const pollId = 'G' + Date.now().toString(36).toUpperCase();
+      setLoading(true, 'Đang khóa đáp án bí mật lên mây... ☁️');
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'create',
+            pollId: pollId,
+            title: title,
+            imgA: base64A,
+            imgB: base64B,
+            secretPick: secretPick,
+            deadline: deadlineVal ? new Date(deadlineVal).toISOString() : ''
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          showToast('🎉 Tạo thử thách thành công!');
+          try { window.history.pushState({}, '', `?poll=${pollId}`); } catch (e) {}
+          await loadPoll(pollId);
+        } else {
+          showToast('❌ Lỗi: ' + (data.error || 'Không thể tạo phòng'));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ Lỗi kết nối! Hãy kiểm tra lại link GAS_API_URL.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 4. Tải dữ liệu phòng chơi (GET ?poll=...)
+    async function loadPoll(pollId) {
+      currentPollId = pollId;
+      setLoading(true, 'Đang tải thử thách... 🔮');
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(pollId)}`);
+        const data = await res.json();
+
+        if (data.error) {
+          showToast('😢 ' + data.error);
+          goHome();
+          return;
+        }
+        renderPoll(data);
+      } catch (err) {
+        console.error(err);
+        showToast('⚠️ Không thể tải dữ liệu phòng!');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Hiển thị giao diện theo trạng thái (Đang đoán / Đã mở đáp án)
+    function renderPoll(data) {
+      document.getElementById('view-create').classList.add('hidden');
+      document.getElementById('view-poll').classList.remove('hidden');
+
+      document.getElementById('pollTitle').textContent = data.title;
+      document.getElementById('pollImgA').src = data.imgA;
+      document.getElementById('pollImgB').src = data.imgB;
+      document.getElementById('displayPollId').textContent = data.id;
+      document.getElementById('shareUrlInput').value = `${window.location.origin}${window.location.pathname}?poll=${data.id}`;
+
+      const isRevealed = (data.status === 'revealed') || (data.deadline && new Date() >= new Date(data.deadline));
+      if (countdownTimer) clearInterval(countdownTimer);
+
+      if (isRevealed) {
+        showRevealedState(data);
+      } else {
+        showVotingState(data);
+      }
+    }
+
+    // Giao diện khi ĐANG NHẬN DỰ ĐOÁN
+    function showVotingState(data) {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = '🟢 Đang nhận dự đoán';
+      badge.className = 'px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-600';
+
+      document.getElementById('voteBtnA').classList.remove('hidden');
+      document.getElementById('voteBtnB').classList.remove('hidden');
+      document.getElementById('resultA').classList.add('hidden');
+      document.getElementById('resultB').classList.add('hidden');
+      document.getElementById('crownA').classList.add('hidden');
+      document.getElementById('crownB').classList.add('hidden');
+      document.getElementById('badgePickA').classList.add('hidden');
+      document.getElementById('badgePickB').classList.add('hidden');
+      document.getElementById('winnersBoard').classList.add('hidden');
+
+      const myChoice = localStorage.getItem(`guess_${data.id}`);
+      if (myChoice) {
+        document.getElementById('playerNameBox').classList.add('hidden');
+        document.getElementById('voteBtnA').disabled = true;
+        document.getElementById('voteBtnB').disabled = true;
+        document.getElementById('voteBtnA').classList.add('opacity-50', 'cursor-not-allowed');
+        document.getElementById('voteBtnB').classList.add('opacity-50', 'cursor-not-allowed');
+        document.getElementById('votedHint').classList.remove('hidden');
+        document.getElementById('votedHint').textContent = `🔒 Bạn đã chốt đoán đáp án ${myChoice}! Chờ giờ mở thưởng nhé~`;
+      } else {
+        document.getElementById('playerNameBox').classList.remove('hidden');
+        document.getElementById('voteBtnA').disabled = false;
+        document.getElementById('voteBtnB').disabled = false;
+        document.getElementById('voteBtnA').classList.remove('opacity-50', 'cursor-not-allowed');
+        document.getElementById('voteBtnB').classList.remove('opacity-50', 'cursor-not-allowed');
+        document.getElementById('votedHint').classList.add('hidden');
+      }
+
+      if (data.deadline) {
+        const deadlineDate = new Date(data.deadline);
+        if (!isNaN(deadlineDate.getTime())) {
+          document.getElementById('countdownBox').classList.remove('hidden');
+          const tick = () => {
+            const diff = deadlineDate - new Date();
+            if (diff <= 0) {
+              clearInterval(countdownTimer);
+              loadPoll(data.id);
+              return;
+            }
+            const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+            const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+            const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+            document.getElementById('countdownText').textContent = `${h}:${m}:${s}`;
+          };
+          tick();
+          countdownTimer = setInterval(tick, 1000);
+        }
+      } else {
+        document.getElementById('countdownBox').classList.add('hidden');
+      }
+    }
+
+    // Giao diện khi ĐÃ MỞ ĐÁP ÁN
+    function showRevealedState(data) {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = '🎊 Đã mở đáp án bí mật!';
+      badge.className = 'px-3.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-700';
+
+      document.getElementById('countdownBox').classList.add('hidden');
+      document.getElementById('playerNameBox').classList.add('hidden');
+      document.getElementById('voteBtnA').classList.add('hidden');
+      document.getElementById('voteBtnB').classList.add('hidden');
+
+      document.getElementById('resultA').classList.remove('hidden');
+      document.getElementById('resultB').classList.remove('hidden');
+
+      const vA = Number(data.votesA || 0);
+      const vB = Number(data.votesB || 0);
+      const total = vA + vB;
+      const pA = total ? Math.round((vA / total) * 100) : 0;
+      const pB = total ? Math.round((vB / total) * 100) : 0;
+
+      document.getElementById('votesA').textContent = vA;
+      document.getElementById('percentA').textContent = pA;
+      document.getElementById('votesB').textContent = vB;
+      document.getElementById('percentB').textContent = pB;
+
+      setTimeout(() => {
+        document.getElementById('barA').style.width = `${pA}%`;
+        document.getElementById('barB').style.width = `${pB}%`;
+      }, 100);
+
+      // Gắn vương miện lên đáp án đúng của chủ phòng
+      const pick = data.secretPick;
+      document.getElementById('crownA').classList.toggle('hidden', pick !== 'A');
+      document.getElementById('badgePickA').classList.toggle('hidden', pick !== 'A');
+      document.getElementById('crownB').classList.toggle('hidden', pick !== 'B');
+      document.getElementById('badgePickB').classList.toggle('hidden', pick !== 'B');
+
+      // Kiểm tra xem người dùng hiện tại có đoán trúng không để bắn pháo giấy
+      const myChoice = localStorage.getItem(`guess_${data.id}`);
+      const hintEl = document.getElementById('votedHint');
+      if (myChoice) {
+        hintEl.classList.remove('hidden');
+        if (myChoice === pick) {
+          hintEl.textContent = '🎉 ĐỈNH QUÁ! Bạn đoán TRÚNG PHÓC gu của chủ phòng rồi!';
+          hintEl.className = 'text-center text-xs font-black text-emerald-700 bg-emerald-50 py-2.5 px-3 rounded-xl border border-emerald-300';
+          if (typeof confetti === 'function') {
+            confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+          }
+        } else {
+          hintEl.textContent = `😅 Tiếc quá! Bạn đoán ${myChoice} nhưng chủ phòng lại chọn ${pick} mất rồi~`;
+          hintEl.className = 'text-center text-xs font-bold text-rose-600 bg-rose-50 py-2.5 px-3 rounded-xl border border-rose-200';
+        }
+      } else {
+        hintEl.classList.add('hidden');
+      }
+
+      // Hiển thị Bảng Vàng Tri Kỷ
+      const board = document.getElementById('winnersBoard');
+      const listEl = document.getElementById('winnersList');
+      board.classList.remove('hidden');
+      listEl.innerHTML = '';
+
+      if (data.winners && data.winners.trim() !== '') {
+        const names = data.winners.split(', ');
+        names.forEach(name => {
+          const span = document.createElement('span');
+          span.className = 'bg-white text-amber-700 px-3 py-1 rounded-full border border-amber-300 shadow-sm';
+          span.textContent = `💖 ${name}`;
+          listEl.appendChild(span);
+        });
+      } else {
+        listEl.innerHTML = '<span class="text-amber-700/80 font-bold">Chưa có ai đoán trúng ý chủ phòng cả 🥺</span>';
+      }
+    }
+
+    // 5. Gửi dự đoán (POST action: "vote")
+    async function submitVote(choice) {
+      const playerName = document.getElementById('playerNameInput').value.trim();
+      if (!playerName) {
+        document.getElementById('playerNameInput').focus();
+        return showToast('✍️ Hãy nhập tên của bạn trước khi đoán nhé!');
+      }
+
+      setLoading(true, 'Đang gửi dự đoán... 💌');
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'vote',
+            pollId: currentPollId,
+            choice: choice,
+            playerName: playerName
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem(`guess_${currentPollId}`, choice);
+          showToast(`🎯 Đã chốt đoán đáp án ${choice}!`);
+          await loadPoll(currentPollId);
+        } else {
+          showToast('😢 ' + (data.error || 'Không thể gửi dự đoán'));
+        }
+      } catch (err) {
+        showToast('⚠️ Lỗi kết nối khi gửi dự đoán!');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // 6. Nút bí mật góc trên: Bấm 3 lần để chủ phòng mở đáp án sớm
+    function handleSecretClick() {
+      if (!currentPollId) return;
+      secretClickCount++;
+      clearTimeout(secretClickTimer);
+      secretClickTimer = setTimeout(() => { secretClickCount = 0; }, 1000);
+
+      if (secretClickCount >= 3) {
+        secretClickCount = 0;
+        if (confirm('✨ Mở khóa đáp án bí mật và công bố Bảng Vàng Tri Kỷ ngay bây giờ?')) {
+          revealPoll();
+        }
+      }
+    }
+
+    async function revealPoll() {
+      setLoading(true, 'Đang mở khóa đáp án... 🥁');
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'reveal', pollId: currentPollId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('🎊 Đã công bố đáp án!');
+          await loadPoll(currentPollId);
+        }
+      } catch (err) {
+        showToast('⚠️ Lỗi mở đáp án!');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Copy link chia sẻ
+    function copyShareUrl() {
+      const input = document.getElementById('shareUrlInput');
+      input.select();
+      navigator.clipboard?.writeText(input.value).then(() => {
+        showToast('📋 Đã copy link thử thách!');
+      }).catch(() => {
+        document.execCommand('copy');
+        showToast('📋 Đã copy link thử thách!');
+      });
+    }
+  </script>
 </body>
 </html>
