@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bắn Tàu Online 2 Người 🚢</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS CDN (Kết nối P2P 2 máy không cần server) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .grid-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      user-select: none;
+    }
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: bold;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .cell-water {
+      background: rgba(30, 58, 138, 0.55);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .cell-enemy:hover {
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+      transform: scale(1.05);
+      cursor: crosshair;
+    }
+    .cell-ship {
+      background: linear-gradient(135deg, #64748b, #475569);
+      border: 1px solid #94a3b8;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.2);
+    }
+    .cell-hit {
+      background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+      border-color: #fca5a5 !important;
+      animation: pop 0.25s ease;
+    }
+    .cell-miss {
+      background: rgba(15, 23, 42, 0.85) !important;
+      border-color: rgba(148, 163, 184, 0.2) !important;
+    }
+    @keyframes pop {
+      0% { transform: scale(0.7); }
+      60% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="p-4 flex flex-col items-center justify-center">
+
+  <!-- Tiêu đề -->
+  <header class="text-center mb-5">
+    <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+      ⚓ BẮN TÀU ONLINE 2 NGƯỜI
+    </h1>
+    <p id="statusBar" class="mt-2 inline-block px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-sm text-cyan-300">
+      Chưa kết nối — Hãy tạo phòng hoặc nhập mã phòng
+    </p>
+  </header>
+
+  <!-- 1. MÀN HÌNH KẾT NỐI (LOBBY) -->
+  <div id="lobbyPanel" class="w-full max-w-md bg-slate-900/90 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-5">
+    <div>
+      <button id="createRoomBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 font-bold text-slate-950 transition shadow-lg">
+        🎮 Tạo phòng mới (Máy 1)
+      </button>
+      <div id="roomCodeDisplay" class="hidden mt-3 p-3 rounded-xl bg-slate-950 border border-cyan-500/40 text-center">
+        <p class="text-xs text-slate-400">Gửi mã này cho bạn chơi:</p>
+        <div class="flex items-center justify-center gap-2 mt-1">
+          <span id="myRoomCode" class="text-2xl font-bold tracking-widest text-cyan-400">----</span>
+          <button id="copyCodeBtn" class="px-2.5 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs text-slate-500">
+      <div class="flex-1 h-px bg-slate-700"></div>
+      HOẶC
+      <div class="flex-1 h-px bg-slate-700"></div>
+    </div>
+
+    <div class="space-y-2">
+      <input id="joinCodeInput" type="text" maxlength="10" placeholder="Nhập mã phòng (ví dụ: AB12CD)"
+        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-center uppercase tracking-widest text-white focus:outline-none focus:border-cyan-400" />
+      <button id="joinRoomBtn" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 font-bold text-slate-950 transition">
+        🚀 Vào phòng (Máy 2)
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. MÀN HÌNH CHƠI GAME -->
+  <main id="gamePanel" class="hidden w-full max-w-4xl flex-col items-center gap-5">
+    <!-- Thanh thông tin lượt & công cụ xếp tàu -->
+    <div id="setupControls" class="flex flex-wrap items-center justify-center gap-3 bg-slate-900/90 border border-slate-700 px-4 py-3 rounded-2xl">
+      <span id="placeInfo" class="text-sm text-amber-300 font-semibold">Đang xếp tàu: 4 ô</span>
+      <button id="rotateBtn" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">
+        🔄 Xoay: Ngang
+      </button>
+      <button id="randomBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-bold">
+        🎲 Xếp ngẫu nhiên
+      </button>
+      <button id="readyBtn" disabled class="px-4 py-1.5 rounded-lg bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 text-xs font-bold transition">
+        ✅ Sẵn sàng!
+      </button>
+    </div>
+
+    <!-- Hai bảng cờ 8x8 -->
+    <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Bảng của mình -->
+      <section class="bg-slate-900/80 border border-slate-700 p-4 rounded-2xl shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-bold text-cyan-400">🛡️ Bảng của bạn</h2>
+          <span id="myShipsLeft" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Còn: 0/12 ô</span>
+        </div>
+        <div id="myBoard" class="grid-board"></div>
+      </section>
+
+      <!-- Bảng đối thủ -->
+      <section class="bg-slate-900/80 border border-slate-700 p-4 rounded-2xl shadow-xl">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-bold text-rose-400">🎯 Bảng đối thủ</h2>
+          <span id="enemyShipsLeft" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">Còn: 12/12 ô</span>
+        </div>
+        <div id="enemyBoard" class="grid-board"></div>
+      </section>
+    </div>
+
+    <!-- Nút chơi lại khi kết thúc -->
+    <button id="rematchBtn" class="hidden px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold shadow-lg transition">
+      🔁 Chơi ván mới
+    </button>
+  </main>
+
+  <script>
+    // Cấu hình game (bảng 8x8, tổng 12 ô tàu: 4, 3, 3, 2)
+    const SIZE = 8;
+    const SHIP_SIZES = [4, 3, 3, 2];
+    const TOTAL_SHIP_CELLS = SHIP_SIZES.reduce((a, b) => a + b, 0);
+
+    // Biến kết nối PeerJS
+    let peer = null;
+    let conn = null;
+    let isHost = false;
+
+    // Trạng thái game
+    let phase = 'lobby'; // lobby | setup | play | gameover
+    let isHorizontal = true;
+    let placingIndex = 0;
+    let myReady = false;
+    let enemyReady = false;
+    let myTurn = false;
+
+    // Dữ liệu 2 bảng
+    // myGrid: 0 = nước, 1 = tàu, 2 = trượt, 3 = trúng
+    let myGrid = createEmptyGrid();
+    // enemyGrid: 0 = chưa bắn, 2 = trượt, 3 = trúng
+    let enemyGrid = createEmptyGrid();
+    let myHitsTaken = 0;
+    let enemyHitsLanded = 0;
+
+    function createEmptyGrid() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    }
+
+    // Tham chiếu DOM
+    const statusBar = document.getElementById('statusBar');
+    const lobbyPanel = document.getElementById('lobbyPanel');
+    const gamePanel = document.getElementById('gamePanel');
+    const myBoardEl = document.getElementById('myBoard');
+    const enemyBoardEl = document.getElementById('enemyBoard');
+    const placeInfo = document.getElementById('placeInfo');
+    const rotateBtn = document.getElementById('rotateBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const readyBtn = document.getElementById('readyBtn');
+    const setupControls = document.getElementById('setupControls');
+    const rematchBtn = document.getElementById('rematchBtn');
+
+    function setStatus(text, colorClass = 'text-cyan-300') {
+      statusBar.className = `mt-2 inline-block px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-sm ${colorClass}`;
+      statusBar.textContent = text;
+    }
+
+    function randomRoomCode() {
+      return Math.random().toString(36).substring(2, 8).toUpperCase();
+    }
+
+    // ================= 1. KẾT NỐI PEERJS =================
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      const code = randomRoomCode();
+      isHost = true;
+      if (peer) peer.destroy();
+      peer = new Peer('BATTLESHIP-' + code);
+
+      setStatus('Đang tạo phòng...', 'text-amber-300');
+      peer.on('open', () => {
+        document.getElementById('myRoomCode').textContent = code;
+        document.getElementById('roomCodeDisplay').classList.remove('hidden');
+        setStatus('Đang chờ người chơi thứ 2 vào phòng...', 'text-amber-300');
+      });
+
+      peer.on('connection', (connection) => {
+        conn = connection;
+        setupConnection();
+      });
+
+      peer.on('error', (err) => {
+        setStatus('Lỗi kết nối: ' + err.type, 'text-rose-400');
+      });
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', () => {
+      const code = document.getElementById('myRoomCode').textContent;
+      navigator.clipboard.writeText(code);
+      document.getElementById('copyCodeBtn').textContent = 'Đã copy!';
+      setTimeout(() => document.getElementById('copyCodeBtn').textContent = 'Copy', 1500);
+    });
+
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!code) return alert('Vui lòng nhập mã phòng!');
+      isHost = false;
+      if (peer) peer.destroy();
+      peer = new Peer();
+
+      setStatus('Đang kết nối tới phòng ' + code + '...', 'text-amber-300');
+      peer.on('open', () => {
+        conn = peer.connect('BATTLESHIP-' + code);
+        setupConnection();
+      });
+
+      peer.on('error', () => {
+        setStatus('Không tìm thấy phòng hoặc lỗi mạng!', 'text-rose-400');
+      });
+    });
+
+    function setupConnection() {
+      conn.on('open', () => {
+        lobbyPanel.classList.add('hidden');
+        gamePanel.classList.remove('hidden');
+        gamePanel.classList.add('flex');
+        resetGame();
+        setStatus('Đã kết nối! Hãy xếp tàu của bạn và bấm Sẵn sàng.', 'text-emerald-300');
+      });
+
+      conn.on('data', (data) => {
+        handleMessage(data);
+      });
+
+      conn.on('close', () => {
+        setStatus('Đối thủ đã thoát khỏi phòng!', 'text-rose-400');
+      });
+    }
+
+    function send(data) {
+      if (conn && conn.open) conn.send(data);
+    }
+
+    // ================= 2. XỬ LÝ TIN NHẮN GIỮA 2 MÁY =================
+    function handleMessage(data) {
+      if (data.type === 'ready') {
+        enemyReady = true;
+        checkStartGame();
+      } else if (data.type === 'fire') {
+        const { r, c } = data;
+        let hit = false;
+        if (myGrid[r][c] === 1) {
+          myGrid[r][c] = 3;
+          myHitsTaken++;
+          hit = true;
+        } else if (myGrid[r][c] === 0) {
+          myGrid[r][c] = 2;
+        }
+        const lost = myHitsTaken >= TOTAL_SHIP_CELLS;
+        send({ type: 'result', r, c, hit, lost });
+        renderBoards();
+
+        if (lost) {
+          phase = 'gameover';
+          setStatus('💥 Bạn đã THUA! Toàn bộ tàu của bạn đã chìm.', 'text-rose-400');
+          rematchBtn.classList.remove('hidden');
+        } else if (!hit) {
+          myTurn = true;
+          setStatus('🎯 Đối thủ bắn TRƯỢT! Đến lượt bạn bắn.', 'text-emerald-300');
+        } else {
+          myTurn = false;
+          setStatus('🔥 Đối thủ bắn TRÚNG! Họ được bắn tiếp.', 'text-rose-300');
+        }
+      } else if (data.type === 'result') {
+        const { r, c, hit, lost } = data;
+        enemyGrid[r][c] = hit ? 3 : 2;
+        if (hit) enemyHitsLanded++;
+        renderBoards();
+
+        if (lost) {
+          phase = 'gameover';
+          setStatus('🏆 CHIẾN THẮNG! Bạn đã bắn chìm toàn bộ tàu đối thủ!', 'text-amber-300');
+          rematchBtn.classList.remove('hidden');
+        } else if (hit) {
+          myTurn = true;
+          setStatus('🔥 TRÚNG RỒI! Bạn được bắn thêm 1 phát nữa.', 'text-amber-300');
+        } else {
+          myTurn = false;
+          setStatus('💦 TRƯỢT! Đợi đối thủ bắn...', 'text-slate-300');
+        }
+      } else if (data.type === 'rematch') {
+        resetGame();
+        setStatus('Ván mới bắt đầu! Hãy xếp tàu và bấm Sẵn sàng.', 'text-emerald-300');
+      }
+    }
+
+    // ================= 3. LOGIC XẾP TÀU & VẼ BẢNG =================
+    function resetGame() {
+      phase = 'setup';
+      myGrid = createEmptyGrid();
+      enemyGrid = createEmptyGrid();
+      placingIndex = 0;
+      myReady = false;
+      enemyReady = false;
+      myTurn = false;
+      myHitsTaken = 0;
+      enemyHitsLanded = 0;
+      setupControls.classList.remove('hidden');
+      rematchBtn.classList.add('hidden');
+      readyBtn.disabled = true;
+      updatePlaceInfo();
+      renderBoards();
+    }
+
+    function updatePlaceInfo() {
+      if (placingIndex < SHIP_SIZES.length) {
+        placeInfo.textContent = `Đang xếp tàu: ${SHIP_SIZES[placingIndex]} ô`;
+        readyBtn.disabled = true;
+      } else {
+        placeInfo.textContent = 'Đã xếp xong! Bấm Sẵn sàng.';
+        readyBtn.disabled = myReady;
+      }
+    }
+
+    function canPlace(grid, r, c, size, horiz) {
+      for (let i = 0; i < size; i++) {
+        const nr = horiz ? r : r + i;
+        const nc = horiz ? c + i : c;
+        if (nr >= SIZE || nc >= SIZE || grid[nr][nc] !== 0) return false;
+      }
+      return true;
+    }
+
+    function placeShip(grid, r, c, size, horiz) {
+      for (let i = 0; i < size; i++) {
+        const nr = horiz ? r : r + i;
+        const nc = horiz ? c + i : c;
+        grid[nr][nc] = 1;
+      }
+    }
+
+    rotateBtn.addEventListener('click', () => {
+      isHorizontal = !isHorizontal;
+      rotateBtn.textContent = isHorizontal ? '🔄 Xoay: Ngang' : '🔄 Xoay: Dọc';
+    });
+
+    randomBtn.addEventListener('click', () => {
+      if (phase !== 'setup' || myReady) return;
+      myGrid = createEmptyGrid();
+      for (const size of SHIP_SIZES) {
+        let placed = false;
+        while (!placed) {
+          const horiz = Math.random() > 0.5;
+          const r = Math.floor(Math.random() * SIZE);
+          const c = Math.floor(Math.random() * SIZE);
+          if (canPlace(myGrid, r, c, size, horiz)) {
+            placeShip(myGrid, r, c, size, horiz);
+            placed = true;
+          }
+        }
+      }
+      placingIndex = SHIP_SIZES.length;
+      updatePlaceInfo();
+      renderBoards();
+    });
+
+    readyBtn.addEventListener('click', () => {
+      if (placingIndex < SHIP_SIZES.length || myReady) return;
+      myReady = true;
+      readyBtn.disabled = true;
+      send({ type: 'ready' });
+      setStatus('Đã sẵn sàng! Đang đợi đối thủ xếp tàu...', 'text-cyan-300');
+      checkStartGame();
+    });
+
+    function checkStartGame() {
+      if (myReady && enemyReady) {
+        phase = 'play';
+        setupControls.classList.add('hidden');
+        myTurn = isHost; // Máy tạo phòng (Host) được bắn trước
+        if (myTurn) {
+          setStatus('⚔️ TRẬN ĐẤU BẮT ĐẦU! Bạn bắn trước.', 'text-emerald-300');
+        } else {
+          setStatus('⚔️ TRẬN ĐẤU BẮT ĐẦU! Đối thủ bắn trước.', 'text-slate-300');
+        }
+        renderBoards();
+      }
+    }
+
+    rematchBtn.addEventListener('click', () => {
+      send({ type: 'rematch' });
+      resetGame();
+      setStatus('Ván mới bắt đầu! Hãy xếp tàu và bấm Sẵn sàng.', 'text-emerald-300');
+    });
+
+    function renderBoards() {
+      // Vẽ bảng của mình
+      myBoardEl.innerHTML = '';
+      let myRemaining = 0;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const val = myGrid[r][c];
+          if (val === 1) myRemaining++;
+          const cell = document.createElement('div');
+          cell.className = 'cell cell-water';
+          if (val === 1) cell.classList.add('cell-ship');
+          if (val === 2) { cell.classList.add('cell-miss'); cell.textContent = '•'; }
+          if (val === 3) { cell.classList.add('cell-hit'); cell.textContent = '🔥'; }
+
+          cell.addEventListener('click', () => {
+            if (phase !== 'setup' || myReady || placingIndex >= SHIP_SIZES.length) return;
+            const size = SHIP_SIZES[placingIndex];
+            if (canPlace(myGrid, r, c, size, isHorizontal)) {
+              placeShip(myGrid, r, c, size, isHorizontal);
+              placingIndex++;
+              updatePlaceInfo();
+              renderBoards();
+            }
+          });
+          myBoardEl.appendChild(cell);
+        }
+      }
+      document.getElementById('myShipsLeft').textContent = `Còn: ${myRemaining}/${TOTAL_SHIP_CELLS} ô`;
+
+      // Vẽ bảng đối thủ
+      enemyBoardEl.innerHTML = '';
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const val = enemyGrid[r][c];
+          const cell = document.createElement('div');
+          cell.className = 'cell cell-water';
+          if (phase === 'play' && myTurn && val === 0) {
+            cell.classList.add('cell-enemy');
+          }
+          if (val === 2) { cell.classList.add('cell-miss'); cell.textContent = '💦'; }
+          if (val === 3) { cell.classList.add('cell-hit'); cell.textContent = '💥'; }
+
+          cell.addEventListener('click', () => {
+            if (phase !== 'play' || !myTurn || val !== 0) return;
+            myTurn = false;
+            send({ type: 'fire', r, c });
+          });
+          enemyBoardEl.appendChild(cell);
+        }
+      }
+      const enemyRemaining = TOTAL_SHIP_CELLS - enemyHitsLanded;
+      document.getElementById('enemyShipsLeft').textContent = `Còn: ${enemyRemaining}/${TOTAL_SHIP_CELLS} ô`;
+    }
+  </script>
+</body>
+</html>
